@@ -1,0 +1,8 @@
+# Profile Sync whitelist.
+# Paths are relative to the source root.
+
+[include]
+paths = [".bashrc", ".profile", ".gitconfig", ".config/dotsync/settings.toml"]
+
+[exclude]
+paths = ["*.swp", ".config/dotsync/cache"]
