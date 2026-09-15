@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+# shellcheck source=../lib/dotsync_core.sh
+. "$ROOT_DIR/lib/dotsync_core.sh"
+
+usage() {
+  cat <<'USAGE'
+Usage: dotsync --dest DIR [options]
+
+Options:
+  --root DIR       Source root (default: $HOME)
+  --dest DIR       Destination root
+  --config FILE    Whitelist TOML (default: config/dotsync.toml)
+  --dry-run        Print intended copies
+  --list           Print include paths
+  -h, --help       Show this help
+USAGE
+}
+
+die() {
+  printf 'dotsync: %s\n' "$*" >&2
+  exit 2
+}
+
+source_root="${HOME:-}"
+dest=""
+config="$ROOT_DIR/config/dotsync.toml"
+dry=0
+mode=sync
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --root)
+      [ "$#" -ge 2 ] || die "--root needs a value"
+      source_root=$2
+      shift 2
+      ;;
+    --dest)
+      [ "$#" -ge 2 ] || die "--dest needs a value"
+      dest=$2
+      shift 2
+      ;;
+    --config)
+      [ "$#" -ge 2 ] || die "--config needs a value"
+      config=$2
+      shift 2
+      ;;
+    --dry-run)
+      dry=1
+      shift
+      ;;
+    --list)
+      mode=list
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      die "unknown option $1"
+      ;;
+  esac
+done
+
+[ -n "$source_root" ] || die "source root is empty"
+[ -f "$config" ] || die "config not found: $config"
+
+if [ "$mode" = "list" ]; then
+  list_profile "$config"
+  exit $?
+fi
+
+[ -n "$dest" ] || die "--dest is required"
+[ -d "$source_root" ] || die "source root not found: $source_root"
+if [ "$dry" -eq 0 ]; then
+  mkdir -p "$dest"
+fi
+sync_profile "$source_root" "$dest" "$config" "$dry"
